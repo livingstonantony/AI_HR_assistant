@@ -1,12 +1,8 @@
 package dev.livin.ai_employee.mcp
-
 import dev.livin.ai_employee.model.EmployeeDetails
 import dev.livin.ai_employee.repository.EmployeeRepository
-import io.ktor.server.cio.CIO
-import io.ktor.server.engine.embeddedServer
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
-import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.CompleteRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CompleteResult
@@ -21,7 +17,6 @@ import io.modelcontextprotocol.kotlin.sdk.types.Method
 import io.modelcontextprotocol.kotlin.sdk.types.PromptArgument
 import io.modelcontextprotocol.kotlin.sdk.types.PromptMessage
 import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceResult
-import io.modelcontextprotocol.kotlin.sdk.types.ResourceTemplate
 import io.modelcontextprotocol.kotlin.sdk.types.ResourceTemplateReference
 import io.modelcontextprotocol.kotlin.sdk.types.Role
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
@@ -32,12 +27,10 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import kotlin.collections.emptyMap
 
 
 // -- Completion suggestion list -------------------
@@ -87,96 +80,155 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
         """.trimIndent()
     )
 
-    // ========================================================================
-    // RESOURCES
-    // A Resource is a readable data source identified by a URI.
-    // Static resources have a fixed URI; templates use {variable} syntax.
 
-    // Static resource - all employees
-    server.addResource(
-        uri = "employees://all",
-        name = "All Employees",
-        description = "Returns the complete list of all employees in the company",
+    server.registerCompanyResources()
+    server.registerEmployeeTools(repo)
+    server.registerEmployeePrompts()
+    server.registerPagination()
+
+
+
+    return server
+}
+
+/*
+fun main(args: Array<String>) {
+
+    val port = args.firstOrNull()?.toIntOrNull() ?: 3001
+    val repo = EmployeeRepository()
+    embeddedServer(CIO, host = "127.0.0.1", port = port) {
+        mcpStreamableHttp {
+            buildEmployeeMCPServer(repo)
+        }
+    }.start(wait = true)
+}*/
+
+internal object CompanyPrivacyPolicy {
+
+    const val URI = "company://policies/privacy"
+
+    const val NAME = "Company Privacy Policy"
+
+    val CONTENT = """
+        COMPANY PRIVACY POLICY
+
+        Company Name: EllTech Solutions Pvt. Ltd.
+        Effective Date: January 1, 2026
+        Last Updated: December 10, 2026
+
+        1. INTRODUCTION
+
+        EllTech Solutions Pvt. Ltd. ("Company", "we", "our", or "us")
+        is committed to protecting employee and customer privacy.
+
+        This policy explains how we collect, use, store, and protect
+        personal information.
+
+        2. INFORMATION WE COLLECT
+
+        We may collect:
+
+        - Full name
+        - Email address
+        - Phone number
+        - Employee ID
+        - Department and job title
+        - Employment history
+        - Account and authentication information
+        - Device and application usage information
+
+        3. HOW WE USE INFORMATION
+
+        Information is used for:
+
+        - Employee record management.
+        - Payroll and benefits administration.
+        - Internal communication.
+        - HR operations.
+        - Service improvements.
+        - Security monitoring.
+        - Compliance with applicable laws.
+
+        4. DATA SHARING
+
+        We do not sell personal information.
+
+        Information may be shared with authorized HR personnel,
+        payroll providers, IT service providers, and legal authorities
+        when required by applicable law.
+
+        5. DATA SECURITY
+
+        We use reasonable security measures, including:
+
+        - Encrypted data transmission.
+        - Role-based access control.
+        - Secure authentication.
+        - Regular security reviews.
+        - Data backups.
+
+        6. DATA RETENTION
+
+        Personal information is retained only as long as necessary
+        for business and legal purposes.
+
+        7. EMPLOYEE RIGHTS
+
+        Employees may request:
+
+        - Access to their personal information.
+        - Correction of inaccurate information.
+        - Deletion of eligible personal information.
+        - Information about data processing.
+        - Assistance with privacy-related complaints.
+
+        8. COOKIES
+
+        Our applications may use cookies to maintain sessions,
+        remember preferences, and improve user experience.
+
+        9. POLICY UPDATES
+
+        This policy may be updated periodically.
+        Employees will be informed of significant changes.
+
+        10. CONTACT
+
+        Privacy Department
+        EllTech Solutions Pvt. Ltd.
+        Email: privacy@elltech.example
+
+        NOTE:
+        This is a fictional policy created for MCP development
+        and demonstration purposes only.
+    """.trimIndent()
+}
+internal fun Server.registerCompanyResources() {
+
+    addResource(
+        uri = CompanyPrivacyPolicy.URI,
+        name = CompanyPrivacyPolicy.NAME,
+        description = "Company privacy policy covering employee data collection, usage, storage, security and privacy rights.",
         mimeType = "text/plain"
-    ) {
-        // LOGGING - Debug: low-severity trace message
-        sendLoggingMessage(
-            LoggingMessageNotification(
-                params = LoggingMessageNotificationParams(
-                    level = LoggingLevel.Debug,
-                    logger = "resource.employees_all",
-                    data = JsonPrimitive("Reading employees://all")
-                )
-            )
-        )
+    ) { request ->
 
         ReadResourceResult(
             contents = listOf(
                 TextResourceContents(
-                    uri = "employees://all", text = repo.getEmployees().joinToString("\n")
+                    uri = request.uri,
+                    text = CompanyPrivacyPolicy.CONTENT,
+                    mimeType = "text/plain"
                 )
             )
-
-        )
-
-    }
-
-    // Static resource - department catalogue
-    server.addResource(
-        uri = "departments://all",
-        name = "All Departments",
-        description = "Returns all department names available in the company",
-        mimeType = "text/plain"
-    ) {
-        ReadResourceResult(
-            contents = listOf(
-                TextResourceContents(uri = "departments://all", text = DEPARTMENTS.joinToString(", "))
-            )
         )
     }
+}
 
+internal fun Server.registerEmployeeTools(repo: EmployeeRepository){
 
-    // Resource template - employee by ID ({id} is extracted from the URI)
-    server.addResourceTemplate(
-        uriTemplate = "employee://{id}",
-        name = "Employee by ID",
-        description = "Retrieve a specific employee by their numeric ID. Completion suggests valid IDs.",
-        mimeType = "text/plain"
-    ) { request, uriVariables ->
-        val id = uriVariables["id"]?.toIntOrNull() ?: return@addResourceTemplate ReadResourceResult(
-            contents = listOf(TextResourceContents(uri = request.uri, text = "Invalid employee ID:"))
-        )
-
-        // LOGGING - Debug
-        sendLoggingMessage(
-            LoggingMessageNotification(
-                params = LoggingMessageNotificationParams(
-                    level = LoggingLevel.Debug,
-                    logger = "resource.employee_by_id",
-                    data = JsonPrimitive("Reading employee://$id")
-                )
-            )
-
-        )
-        val employee = repo.getEmployeeById(id)
-        ReadResourceResult(
-            contents = listOf(
-                TextResourceContents(uri = request.uri, text = employee?.toString() ?: "Employee not found with id $id")
-            )
-        )
-
-
-    }
-
-
-    // ===================================================================
-    // TOOLS
-    // A Tool is an action the LLM can invoke. Each tool declares an.
-    // inputSchema so the client know what arguments to supply.
-    // =================================================================================
 
     // Tool 1: get_all_employees - no input, basic listing
-    server.addTool(
+    addTool(
         name = "get_all_employees",
         description = "Retrieve the complete list of all employees in the company",
         inputSchema = ToolSchema()
@@ -198,7 +250,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
     // Tool 2: get_employee_by_id - required input + error handling
-    server.addTool(
+    addTool(
         name = "get_employee_by_id",
         description = "Retrieve a specific employee by their ID",
         inputSchema = ToolSchema(
@@ -251,7 +303,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
     // Tool 3: add_employee - write operation with full schema
-    server.addTool(
+    addTool(
         name = "add_employee",
         description = "Add a new employee to the company",
         inputSchema = ToolSchema(
@@ -292,55 +344,12 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
 
-    // Tool 4: get_department_summary - derived / aggregated data
-    server.addTool(
-        name = "get_department_summary",
-        description = "Get headcount and average salary grouped by department",
-        inputSchema = ToolSchema()
-    ) { _ ->
-        val summary = repo.getEmployees()
-            .groupBy { it.department }
-            .entries.joinToString("\n") { (dept, emps) ->
-                val avg = emps.map { it.salary }.average()
-                "$dept - ${emps.size} employee(s), avg salary: ${"$%.2f".format(avg)}"
-            }
 
-        CallToolResult(content = listOf(TextContent(text = summary.ifEmpty { "No employees found" })))
-    }
-
-    // Tool 5: search_employees - demonstrates filtering
-    server.addTool(
-        name = "search_employee",
-        description = "Search employees by name or department (case-insensitive)",
-        inputSchema = ToolSchema(
-            properties = buildJsonObject {
-                putJsonObject("query") {
-                    put("type", "string"); put(
-                    "description",
-                    "Term to match against name or department"
-                )
-                }
-            },
-            required = listOf("query")
-        )
-    ) { request ->
-
-        val query = request.arguments?.get("query")?.jsonPrimitive?.content ?: ""
-        val results = repo.getEmployees().filter {
-            it.name.contains(query, ignoreCase = true) || it.department.contains(query, ignoreCase = true)
-        }
-        val text = if (results.isEmpty()) "No employees found for: $query" else results.joinToString("\n")
-        CallToolResult(content = listOf(TextContent(text = text)))
-
-    }
-
-    // ====================================================================
-    // PROMPTS
-    // A Prompt is a pre-built message template the client can use to guide the LLM. Prompts can include arguments and variables.
-    // Arguments marked required = true are mandatory; completion is provided by the Server handler above.
+}
+internal fun Server.registerEmployeePrompts(){
 
     // Prompt 1: add_employee - arguments with complete on department & designation
-    server.addPrompt(
+    addPrompt(
         name = "add_employee",
         description = "Generate a prompt to add a new employee (department & designation support auto complete)",
         arguments = listOf(
@@ -379,7 +388,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
     // Prompt 2: delete_employee_by_id - Delete a employee by ID, with argument validation and error handling
-    server.addPrompt(
+    addPrompt(
         name = "delete_employee_by_id",
         description = "Generate a prompt to delete an employee by their ID",
         arguments = listOf(
@@ -403,7 +412,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
     // Prompt 3: get_employee_details_by_id - Get a employee details by ID, with argument validation and error handling
-    server.addPrompt(
+    addPrompt(
         name = "get_employee_details_by_id",
         description = "Generate a prompt to get an employee details by their ID",
         arguments = listOf(
@@ -427,7 +436,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
     // Prompt 4: Get me all the employees from the company
-    server.addPrompt(
+    addPrompt(
         name = "get_employees",
         description = "Generate a prompt to get all employees from the company",
         arguments = listOf()
@@ -449,14 +458,15 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
     }
 
 
+}
 
-
-    // -- COMPLETION + PAGINATION --------------------------------------
-    // createSession is final in Server, so we hook into onConnect instead
-    // At the time onConnect fires, the new session is already in server.sessions.
+// -- COMPLETION + PAGINATION --------------------------------------
+// createSession is final in Server, so we hook into onConnect instead
+// At the time onConnect fires, the new session is already in server.sessions.
+internal fun Server.registerPagination(){
     val configuredSessions = mutableSetOf<String>()
-    server.onConnect {
-        server.sessions.values
+    onConnect {
+        sessions.values
             .filter { it.sessionId !in configuredSessions }
             .forEach { session ->
                 configuredSessions.add(session.sessionId)
@@ -472,7 +482,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
                             DESIGNATIONS.filter { it.startsWith(partial, ignoreCase = true) }
 
                         request.ref is ResourceTemplateReference -> {
-                            server.resources.keys
+                            resources.keys
                                 .mapNotNull { uri -> uri.removePrefix("employees://").toIntOrNull()?.toString() }
                                 .filter { it.startsWith(partial) }
                         }
@@ -487,7 +497,7 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
                 }
                 // PAGINATION: override default ToolList handler to honour cursor
                 session.setRequestHandler<ListToolsRequest>(Method.Defined.ToolsList) { request, _ ->
-                    val all: List<Tool> = server.tools.values.map { it.tool }
+                    val all: List<Tool> = tools.values.map { it.tool }
                     val (page, nextCursor) = all.page(request.cursor)
                     ListToolsResult(tools = page, nextCursor = nextCursor)
                 }
@@ -497,17 +507,4 @@ fun buildEmployeeMCPServer(repo: EmployeeRepository): Server {
 
     }
 
-    return server
 }
-
-/*
-fun main(args: Array<String>) {
-
-    val port = args.firstOrNull()?.toIntOrNull() ?: 3001
-    val repo = EmployeeRepository()
-    embeddedServer(CIO, host = "127.0.0.1", port = port) {
-        mcpStreamableHttp {
-            buildEmployeeMCPServer(repo)
-        }
-    }.start(wait = true)
-}*/
