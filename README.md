@@ -45,3 +45,35 @@ Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-mu
 
 
 http://localhost:11434
+
+```mermaid
+flowchart LR
+
+  User([User])
+
+  subgraph application
+    direction LR
+
+    subgraph UI
+      direction LR
+      uilist[List of employees]
+      uidetails[Employee details by id]
+      uiadd[Add Emplooyee]
+    end
+
+    agent[Agent]
+  end
+
+
+
+  subgraph backend
+
+    subgraph REST API
+        employess["/employees"]
+    end
+  end
+
+  User --> application
+
+
+```
