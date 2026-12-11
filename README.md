@@ -49,19 +49,21 @@ http://localhost:11434
 ```mermaid
 flowchart LR
 
-  User([User])
+  User((User))
 
-  subgraph application
-    direction LR
+  subgraph application["Application"]
+    direction TB
 
     subgraph UI
-      direction LR
-      uilist[List of employees]
-      uidetails[Employee details by id]
-      uiadd[Add Emplooyee]
+      direction TB
+      
+      ui_list[List of employees]
+      ui_details[Employee details by id]
+      ui_add[Add Emplooyee]
+      ui_delete[Delete Emplooyee]
     end
 
-    agent[Agent]
+    Agent[Agent]
   end
 
 
@@ -69,11 +71,72 @@ flowchart LR
   subgraph backend
 
     subgraph REST API
-        employess["/employees"]
+        api_employees["GET - /employees"]
+        api_employee_details["GET - /employee/{id}"]
+        api_employee_add["POST(Add) - /employee"]
+        api_employee_delete["DELETE - /employee/{id}"]
+        
     end
+
+    subgraph MCP
+
+        prompts["`**Prompts**</br>
+         get_employees
+         get_employee_details_by_id
+         add_employee
+         delete_employee_by_id`"
+         ]
+
+       
+
+        subgraph tools
+            tool_employees[get_all_employees]
+            tool_employee_get[get_employee_by_id]
+            tool_employee_add[add_employee]
+        end
+
+    
+
+        resource[privacy policy 
+        company://policies/privacy]
+        
+    end    
+
   end
 
-  User --> application
+  User --> UI
+  User --> Agent
+  Agent <--> |http://localhost:8080/mcp| MCP
+
+
+
+  ui_list <--> |JSON| api_employees
+  ui_details <--> |JSON| api_employee_details
+  ui_add <--> |JSON| api_employee_add
+  ui_delete <--> |JSON| api_employee_delete
+
+  Agent <--> |Text| tool_employees
+  Agent <--> |Text| tool_employee_get
+  Agent <--> |Text| tool_employee_add
+
+  tool_employees <--> api_employees
+  tool_employee_get <--> api_employee_details
+  tool_employee_add <--> api_employee_add
+
+  linkStyle 3 stroke:#008000
+  linkStyle 4 stroke:#008000
+  linkStyle 5 stroke:#008000
+  linkStyle 6 stroke:#008000
+
+  linkStyle 7 stroke:#0000FF
+  linkStyle 8 stroke:#0000FF
+  linkStyle 9 stroke:#0000FF
+  linkStyle 10 stroke:#0000FF
+  linkStyle 11 stroke:#0000FF
+  linkStyle 12 stroke:#0000FF
+  
+  linkStyle 2 stroke:#FF0000
+  
 
 
 ```
