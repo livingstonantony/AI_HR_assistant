@@ -1,7 +1,6 @@
 package dev.livin.ai_employee
 
 import dev.livin.ai_employee.mcp.buildEmployeeMCPServer
-import dev.livin.ai_employee.model.Employee
 import dev.livin.ai_employee.repository.EmployeeRepository
 import dev.livin.ai_employee.routes.employeeRoutes
 import io.ktor.http.HttpHeaders
@@ -13,6 +12,7 @@ import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
@@ -28,7 +28,7 @@ fun main() {
         port = 8080, host = "0.0.0.0",
 
     ) {
-//        http()
+        http()
         module(employeeRepository)
         mcp(employeeRepository)
     }
@@ -37,7 +37,13 @@ fun main() {
 
 fun Application.module(employeeRepository: EmployeeRepository) {
 
+    install(ContentNegotiation) {
+        json()
+    }
+
     routing {
+        swaggerUI(path = "swagger", swaggerFile = "openapi/documentation.yaml")
+
         get("/") {
             call.respondText(sayHello("Ktor"))
         }

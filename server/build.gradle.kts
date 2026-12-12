@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.ktor.serverNetty)
     implementation(libs.ktor.serverCio)
     implementation(libs.ktor.serverCors)
+    implementation(libs.ktor.serverSwagger)
     implementation(libs.ktor.contentNegotiation)
     implementation(libs.ktor.serialization)
     implementation(libs.kotlin.mcp.sdk)

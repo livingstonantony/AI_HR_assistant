@@ -22,6 +22,15 @@ class ApplicationTest {
     }
 
     @Test
+    fun testSwaggerUI() = testApplication {
+        application {
+            module(EmployeeRepository())
+        }
+        val response = client.get("/swagger")
+        assertTrue(response.status == HttpStatusCode.OK || response.status == HttpStatusCode.Found || response.status == HttpStatusCode.MovedPermanently)
+    }
+
+    @Test
     fun testMCPTools() = runBlocking {
         val repo = EmployeeRepository()
         val server = buildEmployeeMCPServer(repo)
