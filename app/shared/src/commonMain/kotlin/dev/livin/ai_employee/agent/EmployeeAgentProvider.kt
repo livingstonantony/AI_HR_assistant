@@ -7,7 +7,6 @@ import ai.koog.agents.mcp.McpToolRegistryProvider
 import dev.livin.ai_employee.EmployeeApi
 import dev.livin.ai_employee.getPlatform
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -79,13 +78,15 @@ class EmployeeAgentProvider {
 
         mcpService.close()
 
-        //   $resourceContext - Add it later in the initial prompt
         val agent = AIAgent(
             toolRegistry = combinedRegistry,
             promptExecutor = platform.promptExecutor,
             llmModel = getPlatform().llmModel,
             systemPrompt = """
-                You are a helpful HR assistant.  who maintains employee's data in the company
+                You are a helpful HR assistant who maintains employee's data in the company.
+                
+                Resources context:
+                $resourceContext
             """.trimIndent()
         ) {
             install(EventHandler) {
