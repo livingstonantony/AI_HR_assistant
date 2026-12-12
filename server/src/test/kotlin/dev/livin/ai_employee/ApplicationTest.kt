@@ -31,9 +31,41 @@ class ApplicationTest {
     }
 
     @Test
-    fun testMCPTools() = runBlocking {
-        val repo = EmployeeRepository()
-        val server = buildEmployeeMCPServer(repo)
+    fun testMCPEndpoint() = testApplication {
+        application {
+            val repo = EmployeeRepository()
+            module(repo)
+            mcp(repo)
+        }
+        val initResponse = client.post("/mcp") {
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {
+                            "name": "test-client",
+                            "version": "1.0.0"
+                        }
+                    }
+                }
+            """.trimIndent())
+        }
+        assertEquals(HttpStatusCode.OK, initResponse.status)
+        val body = initResponse.bodyAsText()
+        assertTrue(body.contains("employee_mcp_server"), "Response should contain server name: $body")
+    }
 
+    @Test
+    fun testMCPTools() {
+        runBlocking {
+            val repo = EmployeeRepository()
+            val server = buildEmployeeMCPServer(repo)
+            assertNotNull(server)
+        }
     }
 }

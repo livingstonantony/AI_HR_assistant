@@ -1,0 +1,234 @@
+openapi: 3.0.3
+info:
+  title: Employee Management API
+  description: REST API for managing employees in the AI Employee application.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+paths:
+  /:
+    get:
+      summary: Root greeting endpoint
+      description: Returns a simple welcome greeting message.
+      operationId: getRoot
+      responses:
+        '200':
+          description: Successful greeting response
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Hello Ktor"
+
+  /employees:
+    get:
+      summary: Get all employees
+      description: Returns a summary list of all registered employees (ID and name).
+      operationId: getEmployees
+      responses:
+        '200':
+          description: List of employees retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmployeeItem'
+              example:
+                - id: 1
+                  name: "K John Doe"
+                - id: 2
+                  name: "K Alice Smith"
+
+  /employee/{id}:
+    get:
+      summary: Get employee details by ID
+      description: Retrieves full details of a specific employee matching the given ID.
+      operationId: getEmployeeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique ID of the employee
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Employee details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDetails'
+              example:
+                id: 1
+                name: "K John Doe"
+                designation: "Android Developer"
+                department: "Mobile"
+                salary: 85000.0
+        '400':
+          description: Invalid employee ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMessage'
+              example:
+                message: "Invalid employee id"
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMessage'
+              example:
+                message: "Employee not found"
+
+    delete:
+      summary: Delete employee by ID
+      description: Deletes an employee record by their unique ID.
+      operationId: deleteEmployeeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique ID of the employee to delete
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Employee deleted successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ResponseMessage'
+                  - $ref: '#/components/schemas/Employee'
+              examples:
+                successMessage:
+                  summary: Delete confirmation message
+                  value:
+                    message: "Employee deleted successfully"
+                deletedEmployee:
+                  summary: Deleted employee object
+                  value:
+                    id: 1
+                    name: "K John Doe"
+                    designation: "Android Developer"
+                    department: "Mobile"
+                    salary: 85000.0
+        '400':
+          description: Invalid employee ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMessage'
+              example:
+                message: "Invalid employee id"
+
+  /employee:
+    post:
+      summary: Add a new employee
+      description: Creates a new employee entry with name, designation, department, and salary.
+      operationId: addEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeDetails'
+            example:
+              name: "Jane Doe"
+              designation: "Backend Developer"
+              department: "Platform"
+              salary: 95000.0
+      responses:
+        '201':
+          description: Employee added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMessage'
+              example:
+                message: "Employee added successfully"
+        '400':
+          description: Invalid employee payload data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMessage'
+              example:
+                message: "Invalid employee data: ..."
+
+components:
+  schemas:
+    EmployeeItem:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Employee unique identifier
+        name:
+          type: string
+          description: Employee full name
+
+    EmployeeDetails:
+      type: object
+      required:
+        - name
+        - designation
+        - department
+        - salary
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+          description: Optional employee unique identifier
+        name:
+          type: string
+          description: Employee full name
+        designation:
+          type: string
+          description: Employee job title or role
+        department:
+          type: string
+          description: Department name
+        salary:
+          type: number
+          format: double
+          description: Employee annual salary
+
+    Employee:
+      type: object
+      required:
+        - id
+        - name
+        - designation
+        - department
+        - salary
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+        designation:
+          type: string
+        department:
+          type: string
+        salary:
+          type: number
+          format: double
+
+    ResponseMessage:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Response or error message

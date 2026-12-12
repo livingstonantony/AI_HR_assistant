@@ -256,7 +256,7 @@ internal fun Server.registerEmployeeTools(repo: EmployeeRepository){
         inputSchema = ToolSchema(
             properties = buildJsonObject {
                 putJsonObject("id") {
-                    put("type", "integer");
+                    put("type", "integer")
                     put("description", "The numeric ID of the employee to retrieve")
                 }
             },
@@ -440,9 +440,7 @@ internal fun Server.registerEmployeePrompts(){
         name = "get_employees",
         description = "Generate a prompt to get all employees from the company",
         arguments = listOf()
-    ) { request ->
-        val a = request.arguments ?: emptyMap()
-
+    ) { _ ->
         GetPromptResult(
             description = "Ask the LLM to get all employees from the company",
             messages = listOf(
@@ -464,47 +462,39 @@ internal fun Server.registerEmployeePrompts(){
 // createSession is final in Server, so we hook into onConnect instead
 // At the time onConnect fires, the new session is already in server.sessions.
 internal fun Server.registerPagination(){
-    val configuredSessions = mutableSetOf<String>()
     onConnect {
-        sessions.values
-            .filter { it.sessionId !in configuredSessions }
-            .forEach { session ->
-                configuredSessions.add(session.sessionId)
+        sessions.values.forEach { session ->
+            // COMPLETION: auto-complete suggestions for prompt arguments
+            session.setRequestHandler<CompleteRequest>(Method.Defined.CompletionComplete) { request, _ ->
+                val partial = request.argument.value
+                val suggestions: List<String> = when {
+                    request.argument.name == "department" ->
+                        DEPARTMENTS.filter { it.startsWith(partial, ignoreCase = true) }
 
-                // COMPLETION: auto-complete suggestions for prompt arguments
-                session.setRequestHandler<CompleteRequest>(Method.Defined.CompletionComplete) { request, _ ->
-                    val partial = request.argument.value
-                    val suggestions: List<String> = when {
-                        request.argument.name == "department" ->
-                            DEPARTMENTS.filter { it.startsWith(partial, ignoreCase = true) }
+                    request.argument.name == "designation" ->
+                        DESIGNATIONS.filter { it.startsWith(partial, ignoreCase = true) }
 
-                        request.argument.name == "designation" ->
-                            DESIGNATIONS.filter { it.startsWith(partial, ignoreCase = true) }
-
-                        request.ref is ResourceTemplateReference -> {
-                            resources.keys
-                                .mapNotNull { uri -> uri.removePrefix("employees://").toIntOrNull()?.toString() }
-                                .filter { it.startsWith(partial) }
-                        }
-
-                        else -> emptyList()
+                    request.ref is ResourceTemplateReference -> {
+                        resources.keys
+                            .mapNotNull { uri -> uri.removePrefix("employees://").toIntOrNull()?.toString() }
+                            .filter { it.startsWith(partial) }
                     }
 
-                    CompleteResult(
-                        completion = CompleteResult.Completion(values = suggestions, hasMore = false)
-                    )
+                    else -> emptyList()
+                }
 
-                }
-                // PAGINATION: override default ToolList handler to honour cursor
-                session.setRequestHandler<ListToolsRequest>(Method.Defined.ToolsList) { request, _ ->
-                    val all: List<Tool> = tools.values.map { it.tool }
-                    val (page, nextCursor) = all.page(request.cursor)
-                    ListToolsResult(tools = page, nextCursor = nextCursor)
-                }
+                CompleteResult(
+                    completion = CompleteResult.Completion(values = suggestions, hasMore = false)
+                )
 
             }
+            // PAGINATION: override default ToolList handler to honour cursor
+            session.setRequestHandler<ListToolsRequest>(Method.Defined.ToolsList) { request, _ ->
+                val all: List<Tool> = tools.values.map { it.tool }
+                val (page, nextCursor) = all.page(request.cursor)
+                ListToolsResult(tools = page, nextCursor = nextCursor)
+            }
 
-
+        }
     }
-
 }

@@ -16,6 +16,7 @@ import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
+import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 
 fun main() {
 
@@ -38,7 +39,7 @@ fun main() {
 fun Application.module(employeeRepository: EmployeeRepository) {
 
     install(ContentNegotiation) {
-        json()
+        json(McpJson)
     }
 
     routing {
@@ -58,11 +59,17 @@ fun Application.http(){
 
     install(CORS) {
         allowMethod(HttpMethod.Options)
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Put)
         allowMethod(HttpMethod.Delete)
         allowMethod(HttpMethod.Patch)
         allowHeader(HttpHeaders.Authorization)
-        allowHeader("MyCustomHeader")
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Accept)
+        allowHeader("Mcp-Session-Id")
+        allowHeader("Last-Event-ID")
+        exposeHeader("Mcp-Session-Id")
         anyHost()
     }
 }
@@ -70,7 +77,7 @@ fun Application.http(){
 fun Application.mcp(repository: EmployeeRepository) {
     mcpStreamableHttp(
         path = "/mcp",
-        allowedHosts = listOf("localhost", "127.0.0.1", "10.0.2.2", "0.0.0.0")
+        enableDnsRebindingProtection = false
     ) {
         buildEmployeeMCPServer(repository)
     }
