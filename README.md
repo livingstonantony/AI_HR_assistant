@@ -80,66 +80,99 @@ On Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 ## 🏗️ System Architecture
 
 ```mermaid
-flowchart LR
+    flowchart LR
 
   User((User))
 
-  Claude[Claude Desktop]
+  Claud[Claud]
 
-  subgraph Application["Application (Compose Multiplatform)"]
+  subgraph application["Application"]
     direction TB
 
-    subgraph UI["UI Screens"]
+    subgraph UI
       direction TB
 
-      ui_list[Employees List]
-      ui_details[Employee Details]
-      ui_add[Add Employee]
-      ui_chat[AI Chat Assistant]
+      ui_list[List of employees]
+      ui_details[Employee details by id]
+      ui_add[Add Emplooyee]
+      ui_delete[Delete Emplooyee]
     end
 
-    Agent[Koog AI Agent]
+    Agent[Agent]
   end
 
-  subgraph LocalLLM["Local LLM Server"]
-    Ollama[Ollama - Llama 3.2]
-  end
 
-  subgraph Backend["Backend (Ktor Server)"]
-    subgraph REST_API["REST API"]
-      api_employees["GET - /employees"]
-      api_employee_details["GET - /employee/{id}"]
-      api_employee_add["POST - /employee"]
-      api_employee_delete["DELETE - /employee/{id}"]
-    end
 
-    subgraph MCP["MCP Server (/mcp)"]
-      resource["Privacy Policy Resource<br/>company://policies/privacy"]
+subgraph Backend
 
-      subgraph tools["Tools"]
-        tool_employees[get_all_employees]
-        tool_employee_get[get_employee_by_id]
-        tool_employee_add[add_employee]
-      end
+subgraph REST API
+api_employees["GET - /employees"]
+api_employee_details["GET - /employee/{id}"]
+api_employee_add["POST(Add) - /employee"]
+api_employee_delete["DELETE - /employee/{id}"]
 
-      prompts["Prompts<br/>• add_employee<br/>• delete_employee_by_id<br/>• get_employee_details_by_id<br/>• get_employees"]
-    end
-  end
+end
+
+subgraph MCP
+
+resource[privacy policy 
+            company://policies/privacy]
+
+subgraph tools
+tool_employees[get_all_employees]
+tool_employee_get[get_employee_by_id]
+tool_employee_add[add_employee]
+end
+
+prompts["`**Prompts**</br>
+            get_employees
+            get_employee_details_by_id
+            add_employee
+            delete_employee_by_id`"
+]
+
+end
+
+end
 
 User --> UI
-User --> Claude
 
-Agent <--> |Streamable HTTP| MCP
-Agent <--> |HTTP :11434| Ollama
-Claude --> |npx mcp-remote| MCP
+Agent <--> |http://localhost:8080/mcp| MCP
+
+User --> Claud
+
 
 ui_list <--> |JSON| api_employees
 ui_details <--> |JSON| api_employee_details
 ui_add <--> |JSON| api_employee_add
+ui_delete <--> |JSON| api_employee_delete
 
-tool_employees <--> |Internal Call| api_employees
-tool_employee_get <--> |Internal Call| api_employee_details
-tool_employee_add <--> |Internal Call| api_employee_add
+Agent <--> |Text| tool_employees
+Agent <--> |Text| tool_employee_get
+Agent <--> |Text| tool_employee_add
+
+tool_employees <--> |JSON| api_employees
+tool_employee_get <--> |JSON| api_employee_details
+tool_employee_add <--> |JSON| api_employee_add
+
+Claud --> MCP
+
+
+linkStyle 3 stroke:#008000
+linkStyle 4 stroke:#008000
+linkStyle 5 stroke:#008000
+linkStyle 6 stroke:#008000
+
+linkStyle 7 stroke:#0000FF
+linkStyle 8 stroke:#0000FF
+linkStyle 9 stroke:#0000FF
+linkStyle 10 stroke:#0000FF
+linkStyle 11 stroke:#0000FF
+linkStyle 12 stroke:#0000FF
+
+linkStyle 2 stroke:#FF0000
+linkStyle 13 stroke:#FF0000
+
 ```
 
 ---
